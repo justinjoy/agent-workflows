@@ -289,6 +289,11 @@ Independent role passes are the normal workflow. A role that inherits another
 role's reasoning can merely confirm it, which defeats the critique and review
 gates.
 
+For every dispatch and retry, omit the model override so the subagent inherits
+the coordinator's current model unless the user explicitly requests a different
+model. If the host requires a model, default to the current session's model
+identifier. Never guess a model name from memory.
+
 No agent judges an artifact it produced. The producer of an
 `implementation_plan` never holds `critique-plan`, and the coordinator is the
 Implementer, so it never holds `review-diff`, `validate-final-design`, or
