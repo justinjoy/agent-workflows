@@ -365,6 +365,11 @@ The workflow depends on separation between roles:
 - The Implementer never reviews or validates its own candidate, which is why a host with no independent agent cannot reach a commit. This one never bends either.
 - Design and risk validation are argued by different agents wherever an assignment allows it. This is the one of these three a run may lose, and only where no assignment preserves it -- in `single-judge mode` it is lost at final validation, and the report says so. Other separations can still weaken through a degraded role, and the report names those too.
 
+Independent roles can use the same model. In Codex, leave the `model` argument
+out of `spawn_agent` on initial dispatch and retries so the role inherits the
+current session's model. Supply an override only when the user asks for a
+different model. This avoids pinning a role to an outdated model name.
+
 Independence is only real if the role's output arrives. A dispatched role can
 finish its work and still deliver nothing, because hosts differ in how a
 subagent's output reaches its coordinator: some return it directly, some expect

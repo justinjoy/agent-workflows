@@ -664,6 +664,16 @@ def test_the_planning_passes_do_not_contradict_single_judge_mode():
         assert hedge not in bullets.lower(), hedge
 
 
+def test_role_dispatch_inherits_the_session_model_by_default():
+    skill = ROOT / "plugins/dev-workflows/skills/implementation-skill/SKILL.md"
+    agent_use = _section(skill.read_text(encoding="utf-8"), "## Agent Use and Degraded Mode")
+    assert (
+        "For every dispatch and retry, omit the model override so the subagent "
+        "inherits the coordinator's current model unless the user explicitly "
+        "requests a different model." in agent_use
+    )
+
+
 def test_the_contract_establishes_agent_capacity_before_the_first_dispatch():
     # Knowing the count up front is what turns a derivable dead end into a stop
     # before the work exists. Staleness tripwire, as above.
