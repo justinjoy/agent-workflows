@@ -6,6 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .config import resolve_model_config
 from .facts import classify_request
 from .models import RequestFacts
 from .decision_log import append_decision_record, append_failure_record
@@ -217,7 +218,8 @@ def _parser() -> argparse.ArgumentParser:
             "cannot combine with --list-ontology-packs; a supplied --decision-log warns "
             "and writes nothing; a supplied --graph warns and writes nothing "
             "too, because there is no selection to graph; the request text, "
-            "--property, --touches, and --scope are ignored."
+            "--property, --touches, --scope, --config, --no-config, "
+            "--coordinator-model, --subagent-model, and --role-model are ignored."
         ),
     )
     parser.add_argument(
@@ -238,6 +240,40 @@ def _parser() -> argparse.ArgumentParser:
             "system temporary directory. DIR must already exist. The path is "
             "reported on stderr; stdout is unchanged. A run that selects "
             "nothing writes no graph and says so."
+        ),
+    )
+    parser.add_argument(
+        "--config",
+        metavar="PATH",
+        help=(
+            "JSON configuration file for coordinator and subagent models. "
+            "Defaults to auto-discovered .agent-workflows.json in the current repository."
+        ),
+    )
+    parser.add_argument(
+        "--no-config",
+        action="store_true",
+        help="Ignore any auto-discovered .agent-workflows.json; cannot combine with --config.",
+    )
+    parser.add_argument(
+        "--coordinator-model",
+        metavar="MODEL",
+        help="Override the configured coordinator model (use 'inherit' to clear).",
+    )
+    parser.add_argument(
+        "--subagent-model",
+        metavar="MODEL",
+        help="Override the default model for dispatched subagents (use 'inherit' to clear).",
+    )
+    parser.add_argument(
+        "--role-model",
+        action="append",
+        default=[],
+        metavar="ROLE=MODEL",
+        help=(
+            "Override the model for a specific role (architect, critic, "
+            "implementer, or reviewer; use ROLE=inherit to inherit the session model). "
+            "Can be supplied multiple times."
         ),
     )
     parser.add_argument(
@@ -274,6 +310,13 @@ def main(argv: list[str] | None = None) -> int:
             "the request text, write --graph=DIR or put the request before --graph"
         )
     try:
+        model_config = resolve_model_config(
+            config_path=args.config,
+            no_config=args.no_config,
+            coordinator=args.coordinator_model,
+            subagent=args.subagent_model,
+            role_models=args.role_model,
+        )
         ontology = load_ontology(args.ontology) if args.ontology else None
         composition = compose_ontology(
             [load_pack(name) for name in args.ontology_pack],
@@ -401,6 +444,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.text:
         if composition.packs:
             print("ontology_composition: " + json.dumps(composition.to_dict(), sort_keys=True))
+        if not model_config.is_empty:
+            print("models: " + json.dumps(model_config.to_dict(), sort_keys=True))
         for item in derivations:
             print(f"    {item.request_property} <= {item.source} # {' -> '.join(item.path)}")
         for skill in plan.selected:
@@ -411,9 +456,11 @@ def main(argv: list[str] | None = None) -> int:
         for skill in plan.blocked:
             print(f"blocked: {skill.skill_id} # {skill.reason}")
     else:
-        print(json.dumps(plan_to_dict(plan, derivations, composition), indent=2, sort_keys=True))
+        print(json.dumps(plan_to_dict(plan, derivations, composition, model_config), indent=2, sort_keys=True))
 
-    if composition.packs:
+    if not model_config.is_empty:
+        _record(args.decision_log, append_decision_record, plan, derivations, composition, model_config)
+    elif composition.packs:
         _record(args.decision_log, append_decision_record, plan, derivations, composition)
     else:
         _record(args.decision_log, append_decision_record, plan, derivations)

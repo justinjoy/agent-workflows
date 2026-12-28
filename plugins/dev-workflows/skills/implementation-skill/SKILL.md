@@ -84,6 +84,9 @@ host environment implicitly.
 A run that selects skills emits a machine-readable JSON plan containing request
 facts, selected skills, blocked skills, and rule reasons, and exits `0`. Add
 `--decision-log path/to/decisions.jsonl` to append a durable selection record.
+When `.agent-workflows.json` is discovered (or passed via `--config`) or model
+flags (`--coordinator-model`, `--subagent-model`, `--role-model`) are supplied,
+the plan JSON includes a `models` object (`--no-config` ignores auto-discovery).
 
 `--print-ontology` also exits `0`, and selects nothing: it prints the declared
 surfaces, scopes, and class hierarchy instead, so its document carries no
@@ -289,10 +292,19 @@ Independent role passes are the normal workflow. A role that inherits another
 role's reasoning can merely confirm it, which defeats the critique and review
 gates.
 
-For every dispatch and retry, omit the model override so the subagent inherits
-the coordinator's current model unless the user explicitly requests a different
-model. If the host requires a model, default to the current session's model
-identifier. Never guess a model name from memory.
+When the harness plan includes `models`, resolve each dispatched role's model
+in order: `models.roles.<role>` -> `models.subagent` -> inherit the
+coordinator's current model (an explicit `"inherit"` value also omits the
+override). Apply that resolved model override on dispatch and retries unless
+the user explicitly overrides it in the request. When no model is configured for
+a role, for every dispatch and retry, omit the model override so the subagent
+inherits the coordinator's current model unless the user explicitly requests a
+different model. If the host requires a model, default to the current session's
+model identifier. Never guess a model name from memory.
+
+When `models.coordinator` is set and does not match the active coordinator
+session's model (or the host cannot verify it), continue the run without
+blocking and record the mismatch as a warning in `report-result`.
 
 No agent judges an artifact it produced. The producer of an
 `implementation_plan` never holds `critique-plan`, and the coordinator is the
@@ -442,6 +454,8 @@ In the final response, report:
 
 - selected skill plan, plus blocked skills and their rule reasons, or the
   selector `error.kind` and exit code when the run produced no plan
+- configured `models` (coordinator, subagent, and role overrides) and any
+  coordinator model mismatch warning when model configuration was active
 - `implementation_plan` summary and `critique_findings` when those skills were selected
 - `review_findings`
 - `architect_validation` and `critic_validation`, each with its explicit `verdict`,

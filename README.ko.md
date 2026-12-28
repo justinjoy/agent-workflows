@@ -59,6 +59,16 @@ agent-workflows-harness "refactor auth workflow and add tests"
 출력합니다. 실행에 대한 선택 기록을 영구적으로 남기려면
 `--decision-log path/to/decisions.jsonl`을 추가합니다.
 
+코디네이터, 기본 서브에이전트, 역할별(`architect`, `critic`, `implementer`,
+`reviewer`) 모델을 설정하려면 저장소에 `.agent-workflows.json`을 두거나
+`--config path/to/config.json`을 지정하세요(`--no-config`는 자동 탐색을
+비활성화합니다). 실행 시 `--coordinator-model`, `--subagent-model`,
+`--role-model ROLE=MODEL` 플래그로 재정의할 수도 있습니다.
+
+```bash
+agent-workflows-harness --coordinator-model gpt-5.4 --subagent-model gpt-5.4-mini --role-model critic=inherit "refactor auth workflow"
+```
+
 요청은 산문 대신 온톨로지 트리플로도 표현할 수 있습니다. 하네스는 선언된 클래스
 계층에서 요청 속성을 추론하므로, 표면(surface)은 그것을 설명하는 단어가 아니라
 그것이 *무엇인지*에 따라 인식됩니다.

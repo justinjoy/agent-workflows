@@ -57,6 +57,16 @@ The command emits JSON with request facts, selected skills, blocked skills, and
 rule reasons. Add `--decision-log path/to/decisions.jsonl` to append a durable
 selection record for the run.
 
+To configure coordinator, default subagent, or per-role (`architect`, `critic`,
+`implementer`, `reviewer`) models, place `.agent-workflows.json` in your
+repository or pass `--config path/to/config.json` (`--no-config` ignores
+auto-discovery), and override per run with `--coordinator-model`,
+`--subagent-model`, or `--role-model ROLE=MODEL`:
+
+```bash
+agent-workflows-harness --coordinator-model gpt-5.4 --subagent-model gpt-5.4-mini --role-model critic=inherit "refactor auth workflow"
+```
+
 Requests can also be stated as ontology triples instead of prose. The harness
 infers request properties from a declared class hierarchy, so a surface is
 recognized by what it *is* rather than by the words used to describe it:

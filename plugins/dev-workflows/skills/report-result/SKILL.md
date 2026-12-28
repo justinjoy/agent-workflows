@@ -17,6 +17,9 @@ Report:
 
 - selected skill plan, plus blocked skills and their rule reasons, or the
   selector `error.kind` and exit code when the run produced no plan
+- configured coordinator, subagent, and role models when model configuration
+  was active, plus any warning if the active coordinator session model differed
+  from `models.coordinator` or could not be verified
 - `implementation_plan` summary and `critique_findings` when those skills were
   selected
 - `review_findings`
