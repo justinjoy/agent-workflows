@@ -666,12 +666,31 @@ def test_the_planning_passes_do_not_contradict_single_judge_mode():
 
 def test_role_dispatch_inherits_the_session_model_by_default():
     skill = ROOT / "plugins/dev-workflows/skills/implementation-skill/SKILL.md"
-    agent_use = _section(skill.read_text(encoding="utf-8"), "## Agent Use and Degraded Mode")
+    agent_use = _flat(_section(skill.read_text(encoding="utf-8"), "## Agent Use and Degraded Mode"))
     assert (
-        "For every dispatch and retry, omit the model override so the subagent "
-        "inherits the coordinator's current model unless the user explicitly "
-        "requests a different model." in agent_use
+        "omit the model override so the subagent inherits the coordinator's "
+        "current model unless the user explicitly requests a different model."
+        in agent_use
     )
+
+
+def test_configured_models_and_coordinator_mismatch_are_contracted():
+    skill_root = ROOT / "plugins/dev-workflows/skills"
+    implementation = _flat(
+        (skill_root / "implementation-skill" / "SKILL.md").read_text(encoding="utf-8")
+    )
+    agent_use = _flat(
+        _section(
+            (skill_root / "implementation-skill" / "SKILL.md").read_text(encoding="utf-8"),
+            "## Agent Use and Degraded Mode",
+        )
+    )
+    report = _flat((skill_root / "report-result" / "SKILL.md").read_text(encoding="utf-8"))
+
+    assert "`models.roles.<role>` -> `models.subagent` -> inherit" in agent_use
+    assert "continue the run without blocking and record the mismatch as a warning in `report-result`" in agent_use
+    assert "coordinator model mismatch warning" in implementation
+    assert "models.coordinator" in report
 
 
 def test_the_contract_establishes_agent_capacity_before_the_first_dispatch():

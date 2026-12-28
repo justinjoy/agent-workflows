@@ -365,10 +365,35 @@ The workflow depends on separation between roles:
 - The Implementer never reviews or validates its own candidate, which is why a host with no independent agent cannot reach a commit. This one never bends either.
 - Design and risk validation are argued by different agents wherever an assignment allows it. This is the one of these three a run may lose, and only where no assignment preserves it -- in `single-judge mode` it is lost at final validation, and the report says so. Other separations can still weaken through a degraded role, and the report names those too.
 
-Independent roles can use the same model. In Codex, leave the `model` argument
-out of `spawn_agent` on initial dispatch and retries so the role inherits the
-current session's model. Supply an override only when the user asks for a
-different model. This avoids pinning a role to an outdated model name.
+Independent roles can use the same model or distinct configured models. By
+default, leave the `model` argument out of `spawn_agent` (and equivalent host
+dispatch calls) on initial dispatch and retries so the role inherits the
+current session's model, avoiding pinning a role to an outdated model name.
+
+To configure models explicitly, add `.agent-workflows.json` at the repository
+root (auto-discovered upward to `.git`) or pass `--config path/to/config.json`
+(`--no-config` disables auto-discovery):
+
+```json
+{
+  "models": {
+    "coordinator": "claude-sonnet-4",
+    "subagent": "gpt-5.4-mini",
+    "roles": {
+      "architect": "gpt-5.4",
+      "critic": "inherit"
+    }
+  }
+}
+```
+
+CLI flags (`--coordinator-model`, `--subagent-model`, and repeatable
+`--role-model ROLE=MODEL`) override the file configuration for a run. Dispatched
+roles resolve their model in order: `models.roles.<role>` -> `models.subagent`
+-> inherit the coordinator's current model (an explicit `"inherit"` value omits
+the override). When `models.coordinator` is set and differs from the active
+coordinator session's model (or cannot be verified by the host), the run
+continues and records the mismatch as a warning in `report-result`.
 
 Independence is only real if the role's output arrives. A dispatched role can
 finish its work and still deliver nothing, because hosts differ in how a
