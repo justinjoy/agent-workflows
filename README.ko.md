@@ -43,7 +43,7 @@ agent-workflows-harness --ontology-pack data-change --ontology-pack deployment -
 ## 하네스 CLI
 
 셀렉터를 로컬에서 실행하려면 Python 패키지를 설치합니다. 이 패키지는 안정적인
-1.x API 계열 안에서 PyreWire 1.1.2 이상을 요구합니다.
+1.x API 계열 안에서 PyreWire 1.2.0 이상을 요구합니다.
 
 ```bash
 python3 -m pip install -e ".[dev]"
